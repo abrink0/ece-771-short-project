@@ -21,3 +21,12 @@ Functions:
 Evaluate FIM for x = true value, indicate if it is invertible and display if so
 
 Calculate position uncertainty for each sampling time
+
+
+TODO:
+clean up code
+recalculate FIM for each sampling time
+recalculate FIM for estimated parameter
+Fitting error
+normalized estimation error squared
+user input and output
