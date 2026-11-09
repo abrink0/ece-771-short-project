@@ -25,8 +25,9 @@ Calculate position uncertainty for each sampling time
 
 TODO:
 clean up code
-recalculate FIM for each sampling time
-recalculate FIM for estimated parameter
-Fitting error
-normalized estimation error squared
+For B3, I'm unsure how to calculate covariance.
+There is an expression for MSE from ILS (3.4.4) but I'm not doing ILS
+
+need to step through covariance visualization and estimates (DBEAR.EXE)
+Prove and document ellipse generation method
 user input and output
