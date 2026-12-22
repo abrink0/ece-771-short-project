@@ -4,21 +4,22 @@ using LinearAlgebra
 using Random
 using Distributions
 
+# ----- INPUT -------
 # true value of target parameter
 x_true = [5, 5]
-
 
 # sample period 
 T = 1
 # samples
-n = 5
+N = 5
 # measurement noise variance
 r = 0.01 # random value
 
-#initial position and velocity of platform
+# initial position and velocity of platform
 p0 = [0, 0]
 p_velocity = [2, 0]
 
+# ------- HELPER FUNCTIONS ----------
 # position of platform at sample k
 p(k) = p0 + p_velocity*T*k
 
@@ -35,7 +36,7 @@ J(x, k) = 1/r*sum(grad_h(i, x)*grad_h(i, x)' for i in 1:k)
 h(k, x) = atan((x[2] - p(k)[2]), (x[1] - p(k)[1])) 
 
 # noisy measurement
-z = [h(k, x_true) + sqrt(r)*randn() for k in 1:n]
+z = [h(k, x_true) + sqrt(r)*randn() for k in 1:N]
 println("Noisy measurements: $z")
 
 # 2nd derivatives of h(x)
@@ -54,7 +55,7 @@ d2lambda_by_x2_x2(k, x) = (-1/r)*(d2h_by_x2_x2(k, x)*(z[k] - h(k, x)) - grad_h(k
 hessian(x, k) = sum([d2lambda_by_x1_x1(i, x) d2lambda_by_x1_x2(i, x); d2lambda_by_x1_x2(i, x) d2lambda_by_x2_x2(i, x)] for i in 1:k)
 
 # solve using newton's method
-function find_x()
+function find_x(n)
     x = [4, 2]
     epsilon = 1e-5
     println("Initial guess: x=$x")
@@ -72,7 +73,7 @@ function find_x()
     return x
 end
 
-function evaulate_fim(x)
+function evaulate_fim(x, n)
     fim = J(x, n)
     c = cond(fim)
     println("Fisher Information Matrix for x = $x:")
@@ -80,38 +81,45 @@ function evaulate_fim(x)
     println("Condition number: $c")
     if (c > 1/eps(eltype(fim)))
         println("FIM is not invertible, problem is not observable")
+		return false
     else
         println("FIM is invertible, problem is observable.\nInverse of FIM:")
         println(inv(fim))
+		return true
     end
 end
 
-fitting_error(x, m) = sum((h(k, x) - m[k])^2 for k in 1:n)
-normalized_estimation_error_squared(x_true, x) = (x_true - x)'*J(x, n)*(x_true - x)
+fitting_error(x, m, n) = sum((h(k, x) - m[k])^2 for k in 1:n)
+normalized_estimation_error_squared(x_true, x, n) = (x_true - x)'*J(x, n)*(x_true - x)
 
-println("\n=====  FIM with true x value  =====")
-evaulate_fim(x_true)
+x_solved = zeros(2, N)
+for i in 1:N
+	println("\n\n--------- Measurements up to time $i ---------")
+	println("\n=====  FIM with true x value  =====")
+	if !evaulate_fim(x_true, i)
+		continue
+	end
 
-x_solved = find_x()
-println("\n=====  FIM with estimated x  =====")
-evaulate_fim(x_solved)
+	x_solved[:, i] = find_x(i)
+	println("\n=====  FIM with estimated x  =====")
+	evaulate_fim(x_solved[:, i], i)
 
-println("\n=====  Fitting error  ======")
-println("Sum of squares of residuals: $(fitting_error(x_solved, z))")
-println("Degrees of freedom: $n") # unsure of this...
+	println("\n=====  Fitting error  ======")
+	println("Sum of squares of residuals: $(fitting_error(x_solved, z, i))")
 
-println("\n=====  Normalized Estimation Error Squared  =====")
-nees = normalized_estimation_error_squared(x_true, x_solved)
-println("NEES: $nees")
+	println("\n=====  Normalized Estimation Error Squared  =====")
+	nees = normalized_estimation_error_squared(x_true, x_solved[:, i], i)
+	println("NEES: $nees")
 
-d = Chisq(2)
-tail = 0.05
-g_sq = quantile(d, 1 - tail)
-@show g_sq
-if (nees < g_sq)
-    println("Efficiency check passes: errors match covariance from CRLB")
-else
-    println("Efficiency check fails! this could happen even in case of efficient estimator with probability $(tail*100)%")
+	d = Chisq(2)
+	tail = 0.05
+	g_sq = quantile(d, 1 - tail)
+	@show g_sq
+	if (nees < g_sq)
+		println("Efficiency check passes: errors match covariance from CRLB")
+	else
+		println("Efficiency check fails! this could happen even in case of efficient estimator with probability $(tail*100)%")
+	end
 end
 
 # from gemini
@@ -128,9 +136,13 @@ function plot_covariance!(center, Σ; scale=2.4477, kwargs...) # scale=2.4477 is
     plot!(ellipse[1, :], ellipse[2, :]; kwargs...)
 end
 
+# plotting
+plotlyjs()
 
-# plot points
-scatter([p(k)[1] for k in 1:n], [p(k)[2] for k in 1:n], label="platform positions", aspect_ratio = :equal)
-scatter!([x_true[1]], [x_true[2]], label="true x position")
-scatter!([x_solved[1]], [x_solved[2]], label="solved position")
-plot_covariance!(x_true, inv(J(x_true, n)))
+scatter([p(k)[1] for k in 1:N], [p(k)[2] for k in 1:N], label="Platform positions", aspect_ratio = :equal)
+scatter!([x_true[1]], [x_true[2]], label="True x position")
+scatter!([x_solved[1, N]], [x_solved[2, N]], label="Final solved position")
+for i in 2:N-1
+	plot_covariance!(x_solved[:, i], inv(J(x_solved[:, i], i)), label="Uncertainty ellipse $i", visible="legendonly")
+end
+plot_covariance!(x_solved[:, N], inv(J(x_solved[:, N], N)), label="Final uncertainty ellipse")
