@@ -5,8 +5,12 @@
 \usepackage{xcolor}
 \usepackage{graphicx}
 \usepackage{float}
+\usepackage{hyperref}
+\usepackage[backend=biber, style=ieee]{biblatex}
+\usepackage[letterpaper, margin=1in]{geometry} 
 \newcommand{\norm}[1]{\lVert #1 \rVert_2}
 
+\addbibresource{references.bib}
 
 \title{Bearings-Only Target Localization}
 \author{Andrew Brink \\ ECE 771}
@@ -130,8 +134,9 @@ The gradient of $ \lambda(x) $ and the second partial derivaties used to create 
 		 & \dfrac{\partial^2 \lambda}{\partial x_2^2}(k, x) \end{bmatrix}
 \end{equation}
 
-The Fisher Information Matrix at $ x $ is the following (see textbook 
-equation 3.7.4-4 and previously submitted problem 3-4 for proof):
+The Fisher Information Matrix at $ x $ is the following (see 
+equation 3.7.4-4 in \cite{bar-shalom_estimation_2001} 
+as well as previously submitted problem 3-4 for proof)
 \begin{equation}
 	J(x) = \frac{1}{r} \sum_{k=1}^{N} \nabla_x h(k, x)\,\nabla_x h(k, x)^\top
 \end{equation}
@@ -150,8 +155,11 @@ on a value, which will hopefully coincide with the global minimum.
 
 \section{Code and Results}
 
-The code for the solution was written in Julia. The input to the problem is
-set up by changing the variables at the top of the program for greater simplicity.
+The code for the solution was written in Julia. It is available in this git repository: 
+\url{https://github.com/abrink0/ece-771-short-project}. 
+
+The input to the problem is set up by changing the variables
+ at the top of the program for greater simplicity.
 The program evaulates the Fisher Information Matrix at each step, to check if
 the problem is observable. If so, it solves the problem using the available
 measurements up to that time, using Newton's method as described above.
@@ -190,19 +198,22 @@ The full output of the program is at the end of the document, showing that the p
 is not observable when only one data point is observable. In addition, the efficiency 
 test passes at every step except for when 2 points are being used. This is associated with 
 "Uncertainty ellipse 2" in Figure \ref{fig:output_2}, where it can be seen that due to measurement
-noise the uncertainty ellipse doesn't include the true value.
+noise the uncertainty ellipse around the calculated value doesn't include the true value.
 
 \section{Conclusion}
 
 The results obtained above show that we can solve the bearings only localization problem
 using Newton's Method to minimize the log-likelihood function, which is equivalent to the
 least squares method. Evaulation of the NEES shows that the method is not demonstrated to
-be inefficient (although this is not enough to say that the method must be efficient!).
+be inefficient (although this is not enough to say that the method must be efficient \cite{li_evaluation_2012}!).
 It is also clear that multiple measurements are required in order to make the problem observable.
 In this case, since the target is motionless, 2 measurements are enough, but if the target
 moves with $n$th order motion, it is necessary (but not sufficient!) for the platform to move
-with $(n+1)$th order motion and more measurements to be made. The conditions were examined in a 
-seperate reading assignment which I will not duplicate here.
+with $(n+1)$th order motion and more measurements to be made \cite{fogel_nth-order_1988}.
+
+\printbibliography
+
+\appendix
 
 \section{Full code output}
 

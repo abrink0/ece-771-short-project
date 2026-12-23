@@ -5,3 +5,8 @@
 *.fls
 *.log
 *.synctex.gz
+*.bbl
+*.bcf
+*.blg
+*.out
+*.run.xml
